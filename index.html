@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>DITOPUP ID - Top Up Aplikasi Premium & Game</title>
+    <!-- Tailwind CSS + Font Awesome -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* custom tambahan */
+        .card-hover:hover {
+            transform: translateY(-5px);
+            transition: 0.2s ease;
+        }
+        .category-active {
+            background-color: #7c3aed;
+            color: white;
+        }
+        .toast-notif {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #1f2937;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            z-index: 999;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        .admin-panel {
+            transition: all 0.3s ease;
+        }
+        input, select, textarea {
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 8px 12px;
+            width: 100%;
+        }
+        .btn-primary {
+            background: #7c3aed;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+
+    <!-- Toast notifikasi -->
+    <div id="toastMsg" class="toast-notif">
+        <i class="fas fa-check-circle text-green-400"></i>
+        <span id="toastText"></span>
+    </div>
+
+    <div class="container mx-auto px-4 py-6 max-w-6xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-purple-700 tracking-tight">DITOPUP ID</h1>
+            <p class="text-gray-600">Top Up Aplikasi Premium & Game • Cepat & Terpercaya</p>
+            <p class="text-xs text-gray-400 mt-1">Developer: Thohir | Pembayaran via Saweria</p>
+        </div>
+
+        <!-- Kategori -->
+        <div class="flex flex-wrap justify-center gap-2 mb-8" id="categoryContainer">
+            <button data-cat="all" class="cat-btn px-5 py-2 rounded-full font-medium transition category-active">Semua</button>
+            <button data-cat="premium" class="cat-btn px-5 py-2 rounded-full font-medium bg-gray-200 text-gray-800">Top Up Aplikasi Premium</button>
+            <button data-cat="game" class="cat-btn px-5 py-2 rounded-full font-medium bg-gray-200 text-gray-800">Top Up Game</button>
+            <button data-cat="pulsa" class="cat-btn px-5 py-2 rounded-full font-medium bg-gray-200 text-gray-800">Top Up Pulsa & Data</button>
+        </div>
+
+        <!-- Daftar Produk -->
+        <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5"></div>
+
+        <!-- Footer & Admin Link (tersembunyi) -->
+        <div class="text-center mt-12 text-gray-400 text-sm">
+            <span>Kenapa Pilih DITOPUP ID? Murah, Cepat, Terpercaya.</span>
+            <button id="adminToggleBtn" class="ml-2 text-purple-400 underline text-xs">🔒 Admin</button>
+        </div>
+    </div>
+
+    <!-- Modal Beli Produk -->
+    <div id="buyModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <h3 class="text-xl font-bold mb-2">Beli Produk</h3>
+            <form id="buyForm">
+                <input type="hidden" id="productIdBuy">
+                <p class="mb-1"><strong>Produk:</strong> <span id="modalProductName"></span></p>
+                <p class="mb-3"><strong>Harga:</strong> Rp <span id="modalProductPrice"></span></p>
+                <div class="mb-4">
+                    <label class="block font-medium mb-1">Email Pembeli</label>
+                    <input type="email" id="customerEmail" class="w-full border rounded-lg p-2" required placeholder="email@contoh.com">
+                </div>
+                <button type="submit" class="w-full bg-purple-600 text-white py-2 rounded-xl font-bold">Lanjut ke Pembayaran</button>
+                <button type="button" id="closeModalBtn" class="w-full mt-2 text-gray-500 py-2">Batal</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Admin (untuk kelola stock manual) -->
+    <div id="adminModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-3xl w-full p-6 max-h-[90vh] overflow-auto">
+            <div class="flex justify-between items-center border-b pb-2 mb-4">
+                <h2 class="text-2xl font-bold text-purple-700">Panel Admin - Stock Manual</h2>
+                <button id="closeAdminBtn" class="text-gray-500 text-2xl">&times;</button>
+            </div>
+            <!-- Form Tambah Produk -->
+            <div class="bg-gray-50 p-4 rounded-xl mb-6">
+                <h3 class="font-bold text-lg mb-2">➕ Tambah Produk Baru</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <input type="text" id="newProdName" placeholder="Nama Produk (contoh: Spotify)">
+                    <input type="number" id="newProdPrice" placeholder="Harga (Rp)">
+                    <select id="newProdCategory">
+                        <option value="premium">Premium</option><option value="game">Game</option><option value="pulsa">Pulsa</option>
+                    </select>
+                    <input type="text" id="newProdDesc" placeholder="Deskripsi singkat">
+                    <button id="addProductBtn" class="bg-purple-600 text-white py-2 rounded-lg col-span-2">Tambah Produk</button>
+                </div>
+            </div>
+            <!-- Form Tambah Stock Voucher (Manual) -->
+            <div class="bg-gray-50 p-4 rounded-xl mb-6">
+                <h3 class="font-bold text-lg mb-2">📦 Tambah Stock Voucher (Kode Manual)</h3>
+                <div class="grid grid-cols-1 gap-3">
+                    <select id="selectProductStock" class="border p-2 rounded"></select>
+                    <textarea id="voucherCodesList" rows="4" placeholder="Masukkan kode voucher (satu baris satu kode)&#10;contoh:&#10;ABCD-1234-EFGH&#10;XYZ-9876-UVW"></textarea>
+                    <button id="addStockBtn" class="bg-green-600 text-white py-2 rounded-lg">Tambah Stok</button>
+                </div>
+            </div>
+            <!-- Daftar Produk & Stok Tersedia -->
+            <h3 class="font-bold text-lg mb-2">📋 Daftar Produk & Stok Tersisa</h3>
+            <div id="adminStockList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+            <div class="mt-4 text-right text-xs text-gray-400">DITOPUP ID - Thohir Dev</div>
+        </div>
+    </div>
+
+    <!-- Modal Hasil Pembelian (tampilkan kode voucher) -->
+    <div id="voucherResultModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 text-center">
+            <i class="fas fa-ticket-alt text-5xl text-green-500 mb-3"></i>
+            <h3 class="text-xl font-bold mb-2">Pembayaran Berhasil!</h3>
+            <p class="mb-2">Kode Voucher Anda:</p>
+            <div class="bg-gray-100 p-3 rounded-lg font-mono text-lg font-bold" id="voucherCodeDisplay"></div>
+            <p class="text-sm text-gray-500 mt-3">Kode sudah dikirim ke email Anda (simulasi).</p>
+            <button id="closeVoucherModal" class="mt-4 bg-purple-600 text-white px-6 py-2 rounded-full">Tutup</button>
+        </div>
+    </div>
+
+    <script>
+        // ---------- DATA STORAGE (localStorage) ----------
+        let products = [];      // { id, name, price, category, description }
+        let vouchers = [];      // { id, productId, code, used, orderId }
+        let orders = [];        // { id, orderNo, productId, customerEmail, amount, status, voucherCodeId, paidAt }
+
+        let nextProductId = 1;
+        let nextVoucherId = 1;
+        let nextOrderId = 1;
+
+        // Load data from localStorage
+        function loadData() {
+            const storedProducts = localStorage.getItem('ditopup_products');
+            const storedVouchers = localStorage.getItem('ditopup_vouchers');
+            const storedOrders = localStorage.getItem('ditopup_orders');
+            const storedIds = localStorage.getItem('ditopup_ids');
+            
+            if(storedProducts) products = JSON.parse(storedProducts);
+            else products = [
+                { id: 1, name: "Alight Motion", price: 25000, category: "premium", description: "Pro 1 bulan" },
+                { id: 2, name: "Apple Music", price: 35000, category: "premium", description: "Individual 1 bulan" },
+                { id: 3, name: "Capcut", price: 20000, category: "premium", description: "Pro 1 bulan" },
+                { id: 4, name: "ChatGPT", price: 180000, category: "premium", description: "Plus 1 bulan" },
+                { id: 5, name: "Roblox", price: 15000, category: "game", description: "80 Robux" },
+                { id: 6, name: "Telkomsel", price: 50000, category: "pulsa", description: "Paket 5GB" },
+                { id: 7, name: "Netflix", price: 55000, category: "premium", description: "1 bulan Basic" },
+                { id: 8, name: "Disney+ Hotstar", price: 45000, category: "premium", description: "1 bulan" }
+            ];
+            
+            if(storedVouchers) vouchers = JSON.parse(storedVouchers);
+            else vouchers = [
+                { id: 1, productId: 1, code: "ALIGHT-XYZ123", used: false, orderId: null },
+                { id: 2, productId: 2, code: "APPLE-ABC456", used: false, orderId: null },
+                { id: 3, productId: 3, code: "CAPCUT-7890", used: false, orderId: null },
+                { id: 4, productId: 5, code: "ROBLOX-GIFT1", used: false, orderId: null }
+            ];
+            
+            if(storedOrders) orders = JSON.parse(storedOrders);
+            else orders = [];
+            
+            if(storedIds) {
+                const ids = JSON.parse(storedIds);
+                nextProductId = ids.nextProductId || products.length+1;
+                nextVoucherId = ids.nextVoucherId || vouchers.length+1;
+                nextOrderId = ids.nextOrderId || orders.length+1;
+            } else {
+                nextProductId = products.length+1;
+                nextVoucherId = vouchers.length+1;
+                nextOrderId = orders.length+1;
+            }
+            saveAllData();
+        }
+
+        function saveAllData() {
+            localStorage.setItem('ditopup_products', JSON.stringify(products));
+            localStorage.setItem('ditopup_vouchers', JSON.stringify(vouchers));
+            localStorage.setItem('ditopup_orders', JSON.stringify(orders));
+            localStorage.setItem('ditopup_ids', JSON.stringify({ nextProductId, nextVoucherId, nextOrderId }));
+        }
+
+        // Helper: cek stok tersedia (voucher belum used)
+        function getAvailableStock(productId) {
+            return vouchers.filter(v => v.productId === productId && !v.used).length;
+        }
+
+        // Ambil satu kode voucher (otomatis digunakan)
+        function consumeVoucher(productId, orderId) {
+            const available = vouchers.find(v => v.productId === productId && !v.used);
+            if(!available) return null;
+            available.used = true;
+            available.orderId = orderId;
+            saveAllData();
+            return available.code;
+        }
+
+        // Generate order number
+        function generateOrderNo() {
+            return "DTP" + Date.now() + Math.floor(Math.random() * 1000);
+        }
+
+        // Tampilkan toast
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toastMsg');
+            const toastText = document.getElementById('toastText');
+            toastText.innerText = msg;
+            toast.style.display = 'flex';
+            if(isError) toast.style.background = '#b91c1c';
+            else toast.style.background = '#1f2937';
+            setTimeout(() => { toast.style.display = 'none'; toast.style.background = '#1f2937'; }, 3000);
+        }
+
+        // Render produk ke halaman utama
+        function renderProducts(category = 'all') {
+            const filtered = category === 'all' ? products : products.filter(p => p.category === category);
+            const grid = document.getElementById('productGrid');
+            if(filtered.length === 0) {
+                grid.innerHTML = '<div class="col-span-full text-center py-10">Belum ada produk</div>';
+                return;
+            }
+            grid.innerHTML = filtered.map(p => `
+                <div class="bg-white rounded-2xl shadow-md p-4 text-center card-hover transition">
+                    <div class="text-4xl mb-2">${p.category === 'premium' ? '✨' : p.category === 'game' ? '🎮' : '📱'}</div>
+                    <h3 class="font-bold text-lg">${escapeHtml(p.name)}</h3>
+                    <p class="text-gray-500 text-xs">${escapeHtml(p.description || '')}</p>
+                    <div class="text-purple-700 font-bold mt-2">Rp ${p.price.toLocaleString()}</div>
+                    <button onclick="openBuyModal(${p.id})" class="mt-3 bg-purple-600 hover:bg-purple-700 text-white px-4 py-1 rounded-full text-sm w-full">Beli</button>
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(str) { return str.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+        // Buka modal beli
+        window.openBuyModal = (productId) => {
+            const product = products.find(p => p.id === productId);
+            if(!product) return;
+            if(getAvailableStock(productId) === 0) {
+                showToast("Maaf, stok kode voucher sedang kosong. Hubungi admin.", true);
+                return;
+            }
+            document.getElementById('productIdBuy').value = productId;
+            document.getElementById('modalProductName').innerText = product.name;
+            document.getElementById('modalProductPrice').innerText = product.price.toLocaleString();
+            document.getElementById('buyModal').classList.remove('hidden');
+            document.getElementById('buyModal').classList.add('flex');
+        };
+
+        // Proses order & redirect ke Saweria dengan return URL
+        document.getElementById('buyForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const productId = parseInt(document.getElementById('productIdBuy').value);
+            const email = document.getElementById('customerEmail').value.trim();
+            if(!email || !email.includes('@')) {
+                showToast("Email tidak valid", true);
+                return;
+            }
+            const product = products.find(p => p.id === productId);
+            if(!product) return;
+            if(getAvailableStock(productId) === 0) {
+                showToast("Stok habis, silakan hubungi admin", true);
+                return;
+            }
+            // Buat order dengan status pending
+            const orderNo = generateOrderNo();
+            const newOrder = {
+                id: nextOrderId++,
+                orderNo: orderNo,
+                productId: productId,
+                customerEmail: email,
+                amount: product.price,
+                status: 'pending',
+                voucherCodeId: null,
+                paidAt: null
+            };
+            orders.push(newOrder);
+            saveAllData();
+            
+            // Siapkan return URL (halaman ini dengan parameter)
+            const returnUrl = window.location.href.split('?')[0] + `?payment_status=success&order_no=${orderNo}`;
+            // Link pembayaran Saweria (wajib mencantumkan catatan ORDER:xxxxx)
+            const paymentLink = `https://saweria.co/Thohirdevv?amount=${product.price}&note=ORDER: ${orderNo}&redirect=${encodeURIComponent(returnUrl)}`;
+            
+            // Simpan orderNo sementara di sessionStorage untuk pengecekan redirect
+            sessionStorage.setItem('pendingOrder', orderNo);
+            // Buka link pembayaran
+            window.open(paymentLink, '_blank');
+            showToast(`Order #${orderNo} dibuat. Selesaikan pembayaran di Saweria.`);
+            // Reset modal
+            document.getElementById('buyModal').classList.add('hidden');
+            document.getElementById('customerEmail').value = '';
+        });
+
+        // Cek redirect sukses dari Saweria
+        function checkPaymentRedirect() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if(urlParams.get('payment_status') === 'success') {
+                const orderNo = urlParams.get('order_no');
+                if(orderNo) {
+                    processPaidOrder(orderNo);
+                    // bersihkan URL
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                }
+            }
+        }
+
+        function processPaidOrder(orderNo) {
+            const order = orders.find(o => o.orderNo === orderNo);
+            if(!order) {
+                showToast("Order tidak ditemukan", true);
+                return;
+            }
+            if(order.status === 'paid') {
+                showToast("Pesanan ini sudah diproses sebelumnya");
+                return;
+            }
+            // Ambil kode voucher
+            const voucherCode = consumeVoucher(order.productId, order.id);
+            if(!voucherCode) {
+                showToast("Gagal mengambil voucher, stok habis. Hubungi admin.", true);
+                return;
+            }
+            order.status = 'paid';
+            order.paidAt = new Date().toISOString();
+            // simpan id voucher (kita simpan kodenya langsung di display)
+            saveAllData();
+            
+            // Tampilkan modal dengan kode voucher
+            document.getElementById('voucherCodeDisplay').innerText = voucherCode;
+            document.getElementById('voucherResultModal').classList.remove('hidden');
+            document.getElementById('voucherResultModal').classList.add('flex');
+            // Simulasi kirim email ke customer (console log)
+            console.log(`Email ke ${order.customerEmail}: Kode voucher ${voucherCode} untuk order ${orderNo}`);
+            showToast(`Pembayaran diterima! Kode voucher: ${voucherCode}`);
+        }
+
+        // ---------------- ADMIN PANEL (stock manual) ----------------
+        function renderAdminStockList() {
+            const container = document.getElementById('adminStockList');
+            if(!container) return;
+            container.innerHTML = products.map(p => {
+                const stockCount = vouchers.filter(v => v.productId === p.id && !v.used).length;
+                return `<div class="bg-gray-100 p-2 rounded flex justify-between items-center"><span><b>${p.name}</b> (${stockCount} stok)</span><span class="text-sm">Rp ${p.price.toLocaleString()}</span></div>`;
+            }).join('');
+            // populate select product stock
+            const select = document.getElementById('selectProductStock');
+            if(select) {
+                select.innerHTML = products.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+            }
+        }
+
+        function addProduct() {
+            const name = document.getElementById('newProdName').value.trim();
+            const price = parseInt(document.getElementById('newProdPrice').value);
+            const category = document.getElementById('newProdCategory').value;
+            const desc = document.getElementById('newProdDesc').value.trim();
+            if(!name || isNaN(price) || price<=0) {
+                showToast("Nama & harga harus diisi", true);
+                return;
+            }
+            const newId = nextProduct++;
+            products.push({
+                id: newId,
+                name: name,
+                price: price,
+                category: category,
+                description: desc
+            });
+            saveAllData();
+            renderProducts(getCurrentCategory());
+            renderAdminStockList();
+            showToast(`Produk ${name} berhasil ditambahkan`);
+            document.getElementById('newProdName').value = '';
+            document.getElementById('newProdPrice').value = '';
+            document.getElementById('newProdDesc').value =
+            '';
+        }
+
+        function addStockManual() {
+            const productId = parseInt(document.getElementById('selectProductStock').value);
+            const codesText = document.getElementById('voucherCodesList').value;
+            const lines = codesText.split(/\r?\n/).filter(l => l.trim().length > 0);
+            if(lines.length === 0) {
+                showToast("Masukkan minimal satu kode voucher", true);
+                return;
+            }
+            let added = 0;
+            for(let code of lines) {
+                code = code.trim();
+                if(code && !vouchers.some(v => v.code === code)) {
+                    vouchers.push({
+                        id: nextVoucherId++,
+                        productId: productId,
+                        code: code,
+                        used: false,
+                        orderId: null
+                    });
+                    added++;
+                }
+            }
+            if(added > 0) {
+                saveAllData();
+                renderAdminStockList();
+                showToast(`${added} kode voucher ditambahkan untuk produk ${products.find(p=>p.id===productId)?.name}`);
+                document.getElementById('voucherCodesList').value = '';
+            } else {
+                showToast("Tidak ada kode baru yang ditambahkan (mungkin duplikat)", true);
+            }
+        }
+
+        let currentCategory = 'all';
+        function getCurrentCategory() { return currentCategory; }
+
+        // event kategori
+        document.querySelectorAll('.cat-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('category-active', 'bg-purple-600', 'text-white'));
+                this.classList.add('category-active', 'bg-purple-600', 'text-white');
+                currentCategory = this.dataset.cat;
+                renderProducts(currentCategory);
+            });
+        });
+
+        // modal control
+        document.getElementById('closeModalBtn').addEventListener('click', () => {
+            document.getElementById('buyModal').classList.add('hidden');
+            document.getElementById('buyModal').classList.remove('flex');
+        });
+        document.getElementById('closeVoucherModal').addEventListener('click', () => {
+            document.getElementById('voucherResultModal').classList.add('hidden');
+        });
+        
+        // admin toggle
+        const adminModal = document.getElementById('adminModal');
+        document.getElementById('adminToggleBtn').addEventListener('click', () => {
+            renderAdminStockList();
+            adminModal.classList.remove('hidden');
+            adminModal.classList.add('flex');
+        });
+        document.getElementById('closeAdminBtn').addEventListener('click', () => {
+            adminModal.classList.add('hidden');
+        });
+        document.getElementById('addProductBtn').addEventListener('click', addProduct);
+        document.getElementById('addStockBtn').addEventListener('click', addStockManual);
+        // klik di luar modal admin bisa ditutup? (opsional)
+        window.addEventListener('click', (e) => {
+            if(e.target === adminModal) adminModal.classList.add('hidden');
+            if(e.target === document.getElementById('buyModal')) document.getElementById('buyModal').classList.add('hidden');
+        });
+
+        // inisialisasi
+        loadData();
+        renderProducts('all');
+        checkPaymentRedirect(); // cek apakah ada redirect sukses
+        // update category active state
+        document.querySelector('.cat-btn[data-cat="all"]').classList.add('category-active');
+    </script>
+</body>
+</html>
+```
